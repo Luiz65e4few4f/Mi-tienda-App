@@ -45,7 +45,7 @@
       <select id="productoVenta"></select>
       <input type="number" id="cantVenta" placeholder="Cantidad" value="1" min="1">
       <button onclick="vender()">Registrar venta</button>
-      <p style="font-size:13px;color:#666">Al vender se descuenta automáticamente del inventario.</p>
+      <p style="font-size:13px;color:#666">Al vender se descuenta automáticamente del inventario 😊.</p>
     </div>
     <div class="box">
       <h2>Historial de ventas</h2>
@@ -93,6 +93,7 @@
   <button onclick="mostrar('fiados',this)">📒 Fiados</button>
 </nav>
 
+<!-- Operaciones y Guardar Datos -->
 <script>
 let productos = JSON.parse(localStorage.getItem('productos')||'[]');
 let ventas = JSON.parse(localStorage.getItem('ventas')||'[]');
@@ -184,6 +185,125 @@ function render(){
   document.getElementById('grafica').innerHTML=dias.map(d=>`<div><span>${d.dia} - ${formato(d.tot)}</span><div class="barra"><div style="width:${(d.tot/max*100)}%"></div></div></div>`).join('');
 }
 render();
+</script>
+<!-- LOGIN / REGISTRO PARA CLIENTE Y TENDERO -->
+<div id="loginModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:99; align-items:center; justify-content:center;">
+  <div style="background:white; padding:20px; border-radius:16px; width:90%; max-width:350px;">
+    <h2 style="text-align:center;">MiTienda App</h2>
+    <p style="text-align:center; font-size:13px; color:#666;">Entra como cliente o tendero</p>
+
+    <label style="font-size:13px; font-weight:bold;">Soy:</label>
+    <select id="tipoUsuario" style="width:100%; padding:12px; margin:8px 0; border-radius:10px; border:1px solid #ddd;">
+      <option value="cliente">Cliente 🛒</option>
+      <option value="tendero">Tendero 🏪</option>
+    </select>
+
+    <input id="loginNombre" type="text" placeholder="Nombre" style="width:100%; padding:12px; margin:8px 0; border-radius:10px; border:1px solid #ddd;">
+    <input id="loginEmail" type="email" placeholder="Correo" style="width:100%; padding:12px; margin:8px 0; border-radius:10px; border:1px solid #ddd;">
+    <input id="loginPass" type="password" placeholder="Contraseña" style="width:100%; padding:12px; margin:8px 0; border-radius:10px; border:1px solid #ddd;">
+
+    <button onclick="hacerLogin()" style="width:100%; padding:12px; background:#22c55e; color:white; border:none; border-radius:10px; font-weight:bold;">Entrar / Registrarme</button>
+    <button onclick="cerrarLogin()" style="width:100%; background:none; border:none; margin-top:10px; color:#666;">Cerrar</button>
+  </div>
+</div>
+
+<!-- BOTON PARA ABRIR LOGIN - ponlo arriba en tu header -->
+<!-- <button onclick="abrirLogin()">Iniciar Sesión</button> -->
+<div id="miPlanActivo" style="display:none; padding:20px; background:#dcfce7; border-radius:16px; margin:20px; text-align:center;">
+  <h3>✅ Ya tienes tu plan activado</h3>
+  <p id="textoMiPlan"></p>
+  <button onclick="cerrarSesion()" style="padding:10px 16px; background:white; border:1px solid #22c55e; border-radius:10px;">Cerrar sesión</button>
+</div>
+
+<!-- SUSCRIPCION - GRATIS 1 MES Y PLUS -->
+<div id="planes" style="padding:20px;">
+  <h2 style="text-align:center;">Servicio Exclusivo ⭐</h2>
+  <p id="estadoPlan" style="text-align:center; font-size:13px; color:#666;"></p>
+
+  <div style="background:#dcfce7; padding:16px; border-radius:16px; margin:12px 0; border:2px solid #22c55e;">
+    <h3>🎁 GRATIS - 1 Mes de Prueba</h3>
+    <p style="font-size:14px;">✅ Domicilio gratis por 1 mes<br>✅ Descuentos exclusivos<br>✅ Atención prioritaria<br><b>Sin pagar nada el primer mes</b></p>
+    <button onclick="suscribirse('GRATIS 1 MES')" style="width:100%; padding:12px; background:#22c55e; color:white; border:none; border-radius:10px; font-weight:bold;">Activar Mes Gratis</button>
+  </div>
+
+  <div style="background:#fef3c7; padding:16px; border-radius:16px; margin:12px 0; border:2px solid #f59e0b;">
+    <h3>⭐ PLUS - $9.900/mes</h3>
+    <p style="font-size:14px;">✅ Todo lo del plan Gratis<br>✅ Domicilios ilimitados<br>✅ Cupones especiales cada semana<br>✅ Soporte VIP</p>
+    <button onclick="suscribirse('PLUS')" style="width:100%; padding:12px; background:#f59e0b; border:none; border-radius:10px; font-weight:bold;">Suscribirme a PLUS</button>
+  </div>
+</div>
+
+<script>
+function abrirLogin(){ document.getElementById('loginModal').style.display='flex'; }
+function cerrarLogin(){ document.getElementById('loginModal').style.display='none'; }
+
+function hacerLogin(){
+  let nombre = document.getElementById('loginNombre').value;
+  let email = document.getElementById('loginEmail').value;
+  let tipo = document.getElementById('tipoUsuario').value;
+  if(!nombre || !email){ alert('Escribe tu nombre y correo'); return; }
+  localStorage.setItem('usuario', nombre);
+  localStorage.setItem('email', email);
+  localStorage.setItem('tipo', tipo);
+  cerrarLogin();
+  if(tipo === 'tendero'){
+    alert('Bienvenido Tendero ' + nombre + ' 🏪');
+  } else {
+    alert('Bienvenido Cliente ' + nombre + ' 🛒');
+  }
+  mostrarEstado();
+}
+
+function suscribirse(plan){
+  let user = localStorage.getItem('usuario');
+  if(!user){ alert('Primero inicia sesión'); abrirLogin(); return; }
+  let tipo = localStorage.getItem('tipo');
+  localStorage.setItem('plan', plan);
+  if(plan === 'GRATIS 1 MES'){
+    let vence = new Date();
+    vence.setDate(vence.getDate() + 30);
+    localStorage.setItem('vencimiento', vence.toLocaleDateString());
+    alert('¡Listo ' + user + '! Tienes 1 MES GRATIS hasta el ' + vence.toLocaleDateString() + ' 🎉');
+  } else {
+    alert('¡Listo ' + user + '! Ya tienes PLUS activado ⭐');
+  }
+  mostrarEstado();
+}
+
+function mostrarEstado(){
+  let user = localStorage.getItem('usuario');
+  let plan = localStorage.getItem('plan');
+  let vence = localStorage.getItem('vencimiento');
+  let planesDiv = document.getElementById('planes');
+  let activoDiv = document.getElementById('miPlanActivo');
+  let texto = document.getElementById('textoMiPlan');
+  let el = document.getElementById('estadoPlan');
+
+  if(user && plan){
+    // YA ESTA SUSCRITO -> OCULTAR MEMBRESIAS
+    planesDiv.style.display = 'none';
+    activoDiv.style.display = 'block';
+    texto.innerHTML = 'Hola <b>' + user + '</b><br>Tu plan: <b>' + plan + '</b>' + (vence ? '<br>Vence: ' + vence : '');
+    if(el) el.innerHTML = '';
+  } else if(user){
+    // INICIO SESION PERO SIN PLAN -> MOSTRAR MEMBRESIAS
+    planesDiv.style.display = 'block';
+    activoDiv.style.display = 'none';
+    if(el) el.innerHTML = 'Hola <b>' + user + '</b> | Aún no tienes plan, activa tu mes gratis 👇';
+  } else {
+    // SIN LOGIN
+    planesDiv.style.display = 'block';
+    activoDiv.style.display = 'none';
+  }
+}
+
+function cerrarSesion(){
+  localStorage.removeItem('usuario');
+  localStorage.removeItem('plan');
+  localStorage.removeItem('vencimiento');
+  location.reload();
+}
+mostrarEstado();
 </script>
 </body>
 </html>
